@@ -1,6 +1,6 @@
 {
   "name": "Dexter Create",
-  "description": "A creative studio that bride the gap between digital technologies and arts, primarily making websites",
+  "description": "A creative studio that bridge the gap between digital technologies and arts, primarily making websites",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
