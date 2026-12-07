@@ -8,8 +8,8 @@
 <meta property="og:title" content="DEXTER CREATE - Creative studio">
 <meta property="og:description" content="Crafting digital excellence through immersive web design. Start your project brief with Dexter Tech.">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://dextercr.vercel.app">
-<link rel="canonical" href="https://dextercr.vercel.app">
+<meta property="og:url" content="https://dextercreate.in">
+<link rel="canonical" href="https://dextercreate.in">
 <meta property="og:image" content="/dexter-logo.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="/dexter-logo.png">
@@ -3879,7 +3879,7 @@ div#templates-view > main > div#templates-grid-container > div > div > span:nth-
         <ul class="footer-list contact-list">
           <li><span class="material-icons">phone</span> <a href="https://wa.me/919383072492" target="_blank" rel="noopener noreferrer" style="color: inherit; text-decoration: none;">+91 9383072492</a></li>
           <li><span class="material-icons">email</span> <a href="mailto:dextercr.app@gmail.com" style="color: inherit; text-decoration: none;">dextercr.app@gmail.com</a></li>
-          <li><span class="material-icons">language</span> <a href="https://dextercr.vercel.app" target="_blank" rel="noopener noreferrer" style="color: inherit; text-decoration: none;">dextercr.vercel.app</a></li>
+          <li><span class="material-icons">language</span> <a href="https://dextercreate.in" target="_blank" rel="noopener noreferrer" style="color: inherit; text-decoration: none;">dextercreate.in</a></li>
         </ul>
       </div>
 
@@ -6234,7 +6234,20 @@ function showMainView(targetSection, fromHistory) {
     if (intakeView) intakeView.style.display = 'none';
     if (askView) askView.style.display = 'none';
     if (adminView) adminView.style.display = 'none';
-    if (templatesView) templatesView.style.display = 'none';
+    if (templatesView) {
+      templatesView.style.display = 'none';
+      // Release hidden template preview iframes so they do not burn CPU/rAF while off-screen
+      const tmplGrid = document.getElementById('templates-grid-container');
+      if (tmplGrid && tmplGrid.childElementCount > 0) {
+        if (typeof tmplThumbResizeObserver !== 'undefined' && tmplThumbResizeObserver) {
+          tmplThumbResizeObserver.disconnect();
+        }
+        if (typeof tmplThumbLazyObserver !== 'undefined' && tmplThumbLazyObserver) {
+          tmplThumbLazyObserver.disconnect();
+        }
+        tmplGrid.innerHTML = '';
+      }
+    }
     const inspectPage = document.getElementById('admin-inspect-container');
     if (inspectPage) inspectPage.style.display = 'none';
     activeDrawerBlueprintId = null;
@@ -7363,6 +7376,9 @@ function addDeletedTemplateId(id) {
 }
 
 const TemplateStore = {
+  _cache: null,
+  _persistTimer: null,
+
   generateCode(category = 'Website Development') {
     let prefix = 'DT-TMPL';
     const cat = (category || '').toLowerCase();
@@ -7386,21 +7402,50 @@ const TemplateStore = {
     return `${prefix}-${nextNum}`;
   },
 
+  setCache(list, deferStorage = false) {
+    this._cache = Array.isArray(list) ? list : [];
+    const persist = () => {
+      try {
+        localStorage.setItem(TEMPLATE_STORAGE_KEY, JSON.stringify(this._cache));
+      } catch (e) {
+        console.error('Error saving TemplateStore:', e);
+      }
+    };
+    if (this._persistTimer) {
+      clearTimeout(this._persistTimer);
+      this._persistTimer = null;
+    }
+    if (deferStorage) {
+      if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(() => persist(), { timeout: 1500 });
+      } else {
+        this._persistTimer = setTimeout(persist, 120);
+      }
+    } else {
+      persist();
+    }
+  },
+
   getAll() {
+    if (Array.isArray(this._cache)) {
+      return this._cache;
+    }
     try {
       const raw = localStorage.getItem(TEMPLATE_STORAGE_KEY);
       const deletedIds = getDeletedTemplateIds();
       if (!raw) {
-        return [];
+        this._cache = [];
+        return this._cache;
       }
       let list = JSON.parse(raw);
       const beforeLen = list.length;
       // Clean out placeholder templates and deleted templates
       list = list.filter(t => t && t.id && !PLACEHOLDER_TEMPLATE_IDS.has(t.id) && !deletedIds.has(t.id));
+      this._cache = list;
       if (list.length !== beforeLen) {
-        localStorage.setItem(TEMPLATE_STORAGE_KEY, JSON.stringify(list));
+        this.setCache(list, true);
       }
-      return list;
+      return this._cache;
     } catch (e) {
       console.error('Error reading TemplateStore:', e);
       return [];
@@ -7421,7 +7466,7 @@ const TemplateStore = {
 
   saveAll(list) {
     try {
-      localStorage.setItem(TEMPLATE_STORAGE_KEY, JSON.stringify(list));
+      this.setCache(list, false);
       window.dispatchEvent(new CustomEvent('templates:updated', { detail: list }));
     } catch (e) {
       console.error('Error saving TemplateStore:', e);
@@ -7530,9 +7575,34 @@ const TemplateStore = {
 window.TemplateStore = TemplateStore;
 
 /* ─── REAL-TIME FIRESTORE BI-DIRECTIONAL CLOUD SYNC BRIDGE ─── */
+let firestoreBridgeInitialized = false;
+
+function isTemplatesViewVisible() {
+  const el = document.getElementById('templates-view');
+  return Boolean(el && el.style.display && el.style.display !== 'none');
+}
+
+function isAdminViewVisible() {
+  const el = document.getElementById('admin-view');
+  return Boolean(el && (el.classList.contains('active') || (el.style.display && el.style.display !== 'none')));
+}
+
+function scheduleBackgroundStorageWrite(key, data) {
+  const write = () => {
+    try {
+      localStorage.setItem(key, JSON.stringify(data));
+    } catch (e) {}
+  };
+  if (typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(write, { timeout: 1500 });
+  } else {
+    setTimeout(write, 80);
+  }
+}
+
 function initFirestoreSyncBridge() {
-  if (!window.FirebaseSync) return;
-  console.log("Initializing real-time Firestore sync bridge with project:", window.FirebaseSync.projectId);
+  if (!window.FirebaseSync || firestoreBridgeInitialized) return;
+  firestoreBridgeInitialized = true;
 
   // Real-time synchronization of project blueprints directly with Firestore database
   window.FirebaseSync.listenBlueprints(remoteBlueprints => {
@@ -7541,12 +7611,15 @@ function initFirestoreSyncBridge() {
       .filter(b => b && b.id && !PLACEHOLDER_BLUEPRINT_IDS.has(b.id) && !deletedIds.has(b.id))
       .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
 
-    try {
-      localStorage.setItem(BLUEPRINT_STORAGE_KEY, JSON.stringify(cleanRemote));
-    } catch (e) {}
-
-    if (typeof renderAdminDashboard === 'function') {
-      renderAdminDashboard();
+    if (isAdminViewVisible()) {
+      try {
+        localStorage.setItem(BLUEPRINT_STORAGE_KEY, JSON.stringify(cleanRemote));
+      } catch (e) {}
+      if (typeof renderAdminDashboard === 'function') {
+        renderAdminDashboard();
+      }
+    } else {
+      scheduleBackgroundStorageWrite(BLUEPRINT_STORAGE_KEY, cleanRemote);
     }
   });
 
@@ -7558,16 +7631,19 @@ function initFirestoreSyncBridge() {
       local.forEach(q => mergedMap.set(q.id, q));
       remoteQuestions.forEach(q => mergedMap.set(q.id, { ...(mergedMap.get(q.id) || {}), ...q }));
       const mergedList = Array.from(mergedMap.values()).sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
-      
-      try {
-        localStorage.setItem(FAQ_QUESTIONS_STORAGE_KEY, JSON.stringify(mergedList));
-      } catch (e) {}
 
-      if (typeof renderAdminQuestionsTable === 'function') {
-        renderAdminQuestionsTable();
-      }
-      if (typeof updateQuestionsBadge === 'function') {
-        updateQuestionsBadge();
+      if (isAdminViewVisible()) {
+        try {
+          localStorage.setItem(FAQ_QUESTIONS_STORAGE_KEY, JSON.stringify(mergedList));
+        } catch (e) {}
+        if (typeof renderAdminQuestionsTable === 'function') {
+          renderAdminQuestionsTable();
+        }
+        if (typeof updateQuestionsBadge === 'function') {
+          updateQuestionsBadge();
+        }
+      } else {
+        scheduleBackgroundStorageWrite(FAQ_QUESTIONS_STORAGE_KEY, mergedList);
       }
     }
   });
@@ -7579,18 +7655,20 @@ function initFirestoreSyncBridge() {
       .filter(t => t && t.id && !PLACEHOLDER_TEMPLATE_IDS.has(t.id) && !deletedIds.has(t.id))
       .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
 
-    try {
-      localStorage.setItem(TEMPLATE_STORAGE_KEY, JSON.stringify(cleanRemote));
-    } catch (e) {}
+    // Keep in-memory cache immediately fresh and persist to localStorage asynchronously during idle time
+    TemplateStore.setCache(cleanRemote, true);
 
-    if (typeof renderTemplatesGallery === 'function') {
+    // Only mount/re-render template preview iframes when the Templates page is actually visible
+    if (isTemplatesViewVisible() && typeof renderTemplatesGallery === 'function') {
       renderTemplatesGallery();
     }
-    if (typeof renderAdminTemplatesTable === 'function') {
-      renderAdminTemplatesTable();
-    }
-    if (typeof updateTemplatesBadge === 'function') {
-      updateTemplatesBadge();
+    if (isAdminViewVisible()) {
+      if (typeof renderAdminTemplatesTable === 'function') {
+        renderAdminTemplatesTable();
+      }
+      if (typeof updateTemplatesBadge === 'function') {
+        updateTemplatesBadge();
+      }
     }
   });
 
@@ -7625,11 +7703,13 @@ function initFirestoreSyncBridge() {
   }
 }
 
+let lastRenderedFaqSignature = null;
+
 function renderFaqAccordion(faqs) {
   const container = document.getElementById('main-faq-container');
   if (!container || !faqs || faqs.length === 0) return;
   const sorted = [...faqs].sort((a, b) => (a.order || 99) - (b.order || 99));
-  container.innerHTML = sorted.map(f => {
+  const normalized = sorted.map(f => {
     let answerText = f.answer || '';
     if (f.id === 'faq_5' || answerText.includes('3,999')) {
       answerText = answerText.replace(/₹?\s*3,999\/?-?/g, '₹4,999/-');
@@ -7639,7 +7719,39 @@ function renderFaqAccordion(faqs) {
         answerText = "We provide 6 Months / 1 Year of hosting completely free depending on the website tier. Following the complimentary period, reliable high-performance hosting charges start from just ₹350/- per month.";
       }
     }
-    return `
+    return {
+      question: (f.question || '').trim(),
+      answer: answerText.trim()
+    };
+  });
+
+  const signature = JSON.stringify(normalized);
+  if (signature === lastRenderedFaqSignature) return;
+
+  // Avoid unnecessary DOM replacement & reflow on initial load when static FAQ HTML already matches
+  if (lastRenderedFaqSignature === null) {
+    const existingItems = container.querySelectorAll('.faq-item');
+    if (existingItems.length === normalized.length) {
+      let matchesDom = true;
+      for (let i = 0; i < normalized.length; i++) {
+        const btn = existingItems[i].querySelector('.faq-header');
+        const ans = existingItems[i].querySelector('.faq-answer');
+        const domQ = btn ? btn.textContent.replace(/expand_more/g, '').trim() : '';
+        const domA = ans ? ans.textContent.trim() : '';
+        if (domQ !== normalized[i].question || domA !== normalized[i].answer) {
+          matchesDom = false;
+          break;
+        }
+      }
+      if (matchesDom) {
+        lastRenderedFaqSignature = signature;
+        return;
+      }
+    }
+  }
+
+  lastRenderedFaqSignature = signature;
+  container.innerHTML = normalized.map(f => `
     <div class="faq-item">
       <button class="faq-header" onclick="toggleFaq(this)" aria-expanded="false">
         ${escapeHtml(f.question)}
@@ -7648,13 +7760,12 @@ function renderFaqAccordion(faqs) {
       <div class="faq-collapse">
         <div class="faq-collapse-inner">
           <div class="faq-answer">
-            ${escapeHtml(answerText)}
+            ${escapeHtml(f.answer)}
           </div>
         </div>
       </div>
     </div>
-  `;
-  }).join('');
+  `).join('');
 }
 
 window.addEventListener('firebase:ready', initFirestoreSyncBridge);
@@ -7846,8 +7957,60 @@ function observeTemplateThumbnails() {
 
 window.addEventListener('resize', fitAllTemplateThumbnails);
 
+let tmplThumbLazyObserver = null;
+let tmplIframeMountQueue = [];
+let tmplIframeMountRunning = false;
+
+function flushTemplateIframeQueue() {
+  if (tmplIframeMountRunning) return;
+  tmplIframeMountRunning = true;
+  const step = () => {
+    if (!isTemplatesViewVisible()) {
+      tmplIframeMountQueue = [];
+      tmplIframeMountRunning = false;
+      return;
+    }
+    const next = tmplIframeMountQueue.shift();
+    if (next) {
+      next();
+    }
+    if (tmplIframeMountQueue.length > 0) {
+      setTimeout(() => requestAnimationFrame(step), 60);
+    } else {
+      tmplIframeMountRunning = false;
+    }
+  };
+  requestAnimationFrame(step);
+}
+
+function scheduleTemplateIframeMount(targetEl, mountFn) {
+  const enqueue = () => {
+    tmplIframeMountQueue.push(mountFn);
+    flushTemplateIframeQueue();
+  };
+  if ('IntersectionObserver' in window) {
+    if (!tmplThumbLazyObserver) {
+      tmplThumbLazyObserver = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting && typeof entry.target._mountThumbIframe === 'function') {
+            const fn = entry.target._mountThumbIframe;
+            entry.target._mountThumbIframe = null;
+            tmplThumbLazyObserver.unobserve(entry.target);
+            tmplIframeMountQueue.push(fn);
+            flushTemplateIframeQueue();
+          }
+        });
+      }, { rootMargin: '260px 0px' });
+    }
+    targetEl._mountThumbIframe = mountFn;
+    tmplThumbLazyObserver.observe(targetEl);
+  } else {
+    enqueue();
+  }
+}
+
 function renderDefaultTemplateThumbnail(thumbWrap, t) {
-  // 1. If template has HTML bundle: render front page of the template file in full desktop styling
+  // 1. If template has HTML bundle: render front page of the template file lazily & staggered
   if (t.htmlContent && t.htmlContent.trim().length > 0) {
     const frameWrap = document.createElement('div');
     frameWrap.className = 'tmpl-thumb-frame-wrap';
@@ -7857,8 +8020,8 @@ function renderDefaultTemplateThumbnail(thumbWrap, t) {
     iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin');
     iframe.setAttribute('scrolling', 'no');
     iframe.setAttribute('tabindex', '-1');
+    iframe.setAttribute('loading', 'lazy');
     iframe.setAttribute('title', `${t.title} Front Page Preview`);
-    iframe.srcdoc = prepareTemplateThumbnailHtml(t.htmlContent);
 
     const initialW = thumbWrap.offsetWidth || 360;
     iframe.style.transform = `scale(${initialW / 1280})`;
@@ -7872,6 +8035,11 @@ function renderDefaultTemplateThumbnail(thumbWrap, t) {
 
     frameWrap.appendChild(iframe);
     thumbWrap.appendChild(frameWrap);
+
+    scheduleTemplateIframeMount(frameWrap, () => {
+      if (!iframe.isConnected) return;
+      iframe.srcdoc = prepareTemplateThumbnailHtml(t.htmlContent);
+    });
   }
   // 2. If template has live website URL: render live frame with browser chrome backdrop
   else if (t.liveUrl && t.liveUrl.trim().length > 0) {
@@ -7884,8 +8052,8 @@ function renderDefaultTemplateThumbnail(thumbWrap, t) {
     iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin');
     iframe.setAttribute('scrolling', 'no');
     iframe.setAttribute('tabindex', '-1');
+    iframe.setAttribute('loading', 'lazy');
     iframe.setAttribute('title', `${t.title} Live Front Page Preview`);
-    iframe.src = t.liveUrl;
 
     const initialW = thumbWrap.offsetWidth || 360;
     iframe.style.transform = `scale(${initialW / 1280})`;
@@ -7896,6 +8064,11 @@ function renderDefaultTemplateThumbnail(thumbWrap, t) {
         iframe.style.transform = `scale(${currentW / 1280})`;
       }
     };
+
+    scheduleTemplateIframeMount(frameWrap, () => {
+      if (!iframe.isConnected) return;
+      iframe.src = t.liveUrl;
+    });
 
     // Watermark behind iframe in case external site restricts embedding
     const backdrop = document.createElement('div');
@@ -7978,6 +8151,7 @@ window.addEventListener('resize', function() {
 });
 
 function renderTemplatesGallery() {
+  if (!isTemplatesViewVisible()) return;
   const list = TemplateStore.getAll();
   const searchInput = document.getElementById('templates-search-input');
   const container = document.getElementById('templates-grid-container');
@@ -7998,6 +8172,9 @@ function renderTemplatesGallery() {
   });
 
   if (!container) return;
+  tmplIframeMountQueue = [];
+  if (tmplThumbLazyObserver) tmplThumbLazyObserver.disconnect();
+  if (tmplThumbResizeObserver) tmplThumbResizeObserver.disconnect();
   container.innerHTML = '';
 
   if (filtered.length === 0) {
@@ -9138,6 +9315,7 @@ function renderAdminDashboard() {
   const selectedStatus = (statusFilter ? statusFilter.value : 'ALL');
 
   updateQuestionsBadge();
+  if (typeof updateTemplatesBadge === 'function') updateTemplatesBadge();
 
   // Compute Metrics across all records
   const totalCount = list.length;
@@ -10052,8 +10230,8 @@ if (track) {
 (function() {
   const canvas = document.getElementById('particle-canvas');
   if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-  let W, H;
+  const ctx = canvas.getContext('2d', { alpha: true });
+  let W = 0, H = 0;
 
   const mouse = { x: -9999, y: -9999, active: false };
   let lastMX = -9999, lastMY = -9999;
@@ -10093,20 +10271,66 @@ if (track) {
     [255, 100, 0  ],
   ];
   const WEIGHTS = [30, 20, 20, 5, 6, 7, 6, 6];
-  const TOTAL_W = WEIGHTS.reduce((a,b) => a+b, 0);
+  const TOTAL_W = WEIGHTS.reduce((a, b) => a + b, 0);
 
-  function pickColor() {
+  // Pre-render radial glow sprites & RGB strings once to eliminate per-frame gradient/string GC pauses
+  const SPRITE_SIZE = 64;
+  const PALETTE_STYLES = PALETTE.map(([r, g, b]) => {
+    const sprite = document.createElement('canvas');
+    sprite.width = SPRITE_SIZE;
+    sprite.height = SPRITE_SIZE;
+    const sctx = sprite.getContext('2d');
+    const half = SPRITE_SIZE / 2;
+    const grd = sctx.createRadialGradient(half, half, 0, half, half, half);
+    grd.addColorStop(0, `rgba(${r},${g},${b},1)`);
+    grd.addColorStop(0.4, `rgba(${r},${g},${b},0.34)`);
+    grd.addColorStop(1, `rgba(${r},${g},${b},0)`);
+    sctx.fillStyle = grd;
+    sctx.fillRect(0, 0, SPRITE_SIZE, SPRITE_SIZE);
+    return {
+      rgb: `rgb(${r},${g},${b})`,
+      glowSprite: sprite
+    };
+  });
+
+  // Pre-render cursor aura sprite once
+  const MOUSE_SPRITE_SIZE = ATTRACT_RADIUS * 2;
+  const mouseGlowSprite = document.createElement('canvas');
+  mouseGlowSprite.width = MOUSE_SPRITE_SIZE;
+  mouseGlowSprite.height = MOUSE_SPRITE_SIZE;
+  (function buildMouseGlow() {
+    const mctx = mouseGlowSprite.getContext('2d');
+    const c = ATTRACT_RADIUS;
+    const grd = mctx.createRadialGradient(c, c, 0, c, c, ATTRACT_RADIUS);
+    grd.addColorStop(0, 'rgba(66,133,244,0.04)');
+    grd.addColorStop(0.3, 'rgba(66,133,244,0.02)');
+    grd.addColorStop(1, 'rgba(66,133,244,0)');
+    mctx.fillStyle = grd;
+    mctx.fillRect(0, 0, MOUSE_SPRITE_SIZE, MOUSE_SPRITE_SIZE);
+    mctx.beginPath();
+    mctx.arc(c, c, ORBIT_RADIUS, 0, Math.PI * 2);
+    mctx.strokeStyle = 'rgba(66,133,244,0.045)';
+    mctx.lineWidth = 1;
+    mctx.stroke();
+  })();
+
+  function pickColorIndex() {
     let r = Math.random() * TOTAL_W, cum = 0;
     for (let i = 0; i < PALETTE.length; i++) {
       cum += WEIGHTS[i];
-      if (r <= cum) return PALETTE[i];
+      if (r <= cum) return i;
     }
-    return PALETTE[0];
+    return 0;
   }
 
+  let particles = [];
+
   function resize() {
-    W = canvas.width = window.innerWidth;
-    H = canvas.height = window.innerHeight;
+    const nextW = window.innerWidth;
+    const nextH = window.innerHeight;
+    if (W === nextW && H === nextH && particles.length > 0) return;
+    W = canvas.width = nextW;
+    H = canvas.height = nextH;
 
     // Dynamically adjust particle count when transitioning between mobile and desktop/tablet
     const target = getParticleTargetCount();
@@ -10121,7 +10345,7 @@ if (track) {
 
   class Particle {
     constructor(randomPos) {
-      this.col = pickColor();
+      this.style = PALETTE_STYLES[pickColorIndex()];
       this.noiseX = Math.random() * 1000;
       this.twinkle = Math.random() * Math.PI * 2;
       this.twinkleSpeed = 0.007 + Math.random() * 0.018;
@@ -10150,11 +10374,11 @@ if (track) {
       }
     }
 
-    update(cursorStill) {
+    update(cursorStill, dt) {
       const dx = mouse.x - this.x;
       const dy = mouse.y - this.y;
-      const dist = Math.sqrt(dx*dx + dy*dy);
-      const norm = dist > 0.001 ? 1/dist : 0;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      const norm = dist > 0.001 ? 1 / dist : 0;
 
       const inRange = mouse.active && dist < ATTRACT_RADIUS;
       const inOrbitRing = inRange && dist < ORBIT_RADIUS;
@@ -10173,21 +10397,21 @@ if (track) {
       if (this.state === 'orbit' && inRange) {
         if (!inOrbitRing) {
           const t = 1 - dist / ATTRACT_RADIUS;
-          this.vx += dx * norm * ATTRACT_FORCE * t * t;
-          this.vy += dy * norm * ATTRACT_FORCE * t * t;
+          this.vx += dx * norm * ATTRACT_FORCE * t * t * dt;
+          this.vy += dy * norm * ATTRACT_FORCE * t * t * dt;
         } else {
           const pushT = 1 - dist / ORBIT_RADIUS;
-          const strength = REPEL_FORCE * pushT;
+          const strength = REPEL_FORCE * pushT * dt;
           this.vx -= dx * norm * strength;
           this.vy -= dy * norm * strength;
 
           if (cursorStill) {
             const tx = -dy * norm;
             const ty = dx * norm;
-            this.vx += tx * REVOLVE_FORCE * pushT;
-            this.vy += ty * REVOLVE_FORCE * pushT;
+            this.vx += tx * REVOLVE_FORCE * pushT * dt;
+            this.vy += ty * REVOLVE_FORCE * pushT * dt;
 
-            this.orbitFrames++;
+            this.orbitFrames += dt;
 
             if (this.orbitFrames > FADE_START_FRAMES) {
               const fadeProgress = (this.orbitFrames - FADE_START_FRAMES) / FADE_DURATION;
@@ -10199,7 +10423,7 @@ if (track) {
               return;
             }
           } else {
-            this.orbitFrames = Math.max(0, this.orbitFrames - 2);
+            this.orbitFrames = Math.max(0, this.orbitFrames - 2 * dt);
             if (this.orbitFrames <= FADE_START_FRAMES) {
               this.fadeAlpha = 1.0;
             }
@@ -10210,33 +10434,35 @@ if (track) {
         this.alpha = (this.baseAlpha + brightT * 0.65) * this.fadeAlpha;
         this.r = this.baseR + brightT * 1.4;
 
-        this.vx *= FRICTION;
-        this.vy *= FRICTION;
+        const f = Math.pow(FRICTION, dt);
+        this.vx *= f;
+        this.vy *= f;
       } else {
         this.state = 'free';
-        this.vy -= DRIFT_GRAVITY;
-        this.noiseX += 0.005;
-        this.vx += Math.sin(this.noiseX * 1.8 + this.y * 0.003) * DRIFT_SPREAD;
-        this.twinkle += this.twinkleSpeed;
+        this.vy -= DRIFT_GRAVITY * dt;
+        this.noiseX += 0.005 * dt;
+        this.vx += Math.sin(this.noiseX * 1.8 + this.y * 0.003) * DRIFT_SPREAD * dt;
+        this.twinkle += this.twinkleSpeed * dt;
         this.alpha = (this.baseAlpha + Math.sin(this.twinkle) * 0.08) * this.fadeAlpha;
         this.r = this.baseR;
 
         if (this.fadeAlpha < 1.0) {
-          this.fadeAlpha = Math.min(1.0, this.fadeAlpha + 0.015);
+          this.fadeAlpha = Math.min(1.0, this.fadeAlpha + 0.015 * dt);
         }
 
-        this.vx *= DRIFT_FRICTION;
-        this.vy *= DRIFT_FRICTION;
+        const df = Math.pow(DRIFT_FRICTION, dt);
+        this.vx *= df;
+        this.vy *= df;
       }
 
-      const spd = Math.sqrt(this.vx*this.vx + this.vy*this.vy);
+      const spd = Math.sqrt(this.vx * this.vx + this.vy * this.vy);
       if (spd > MAX_SPEED) {
         this.vx = (this.vx / spd) * MAX_SPEED;
         this.vy = (this.vy / spd) * MAX_SPEED;
       }
 
-      this.x += this.vx;
-      this.y += this.vy;
+      this.x += this.vx * dt;
+      this.y += this.vy * dt;
 
       if (this.x < -12) this.x = W + 12;
       if (this.x > W + 12) this.x = -12;
@@ -10248,33 +10474,23 @@ if (track) {
     }
 
     draw() {
-      const [r, g, b] = this.col;
-      const a = Math.max(0, Math.min(1, this.alpha));
+      const a = this.alpha < 0 ? 0 : (this.alpha > 1 ? 1 : this.alpha);
       if (a < 0.01) return;
 
-      const litAmount = Math.max(0, this.alpha - this.baseAlpha);
-      const glowR = this.r * (4.5 + litAmount * 5); 
-      const centerAlpha = (a * 0.22) + (litAmount * 0.6);
-      const midAlpha = (a * 0.07) + (litAmount * 0.25);
+      const litAmount = this.alpha > this.baseAlpha ? this.alpha - this.baseAlpha : 0;
+      const glowR = this.r * (4.5 + litAmount * 5);
+      const centerAlpha = Math.min(1, (a * 0.22) + (litAmount * 0.6));
 
-      const grd = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, glowR);
-      grd.addColorStop(0, `rgba(${r},${g},${b},${Math.min(1, centerAlpha).toFixed(3)})`);
-      grd.addColorStop(0.4, `rgba(${r},${g},${b},${Math.min(1, midAlpha).toFixed(3)})`);
-      grd.addColorStop(1, `rgba(${r},${g},${b},0)`);
-      
-      ctx.beginPath();
-      ctx.arc(this.x, this.y, glowR, 0, Math.PI*2);
-      ctx.fillStyle = grd;
-      ctx.fill();
+      ctx.globalAlpha = centerAlpha;
+      ctx.drawImage(this.style.glowSprite, this.x - glowR, this.y - glowR, glowR * 2, glowR * 2);
 
+      ctx.globalAlpha = Math.min(1, a + litAmount);
+      ctx.fillStyle = this.style.rgb;
       ctx.beginPath();
-      ctx.arc(this.x, this.y, this.r, 0, Math.PI*2);
-      ctx.fillStyle = `rgba(${r},${g},${b},${Math.min(1, a + litAmount).toFixed(3)})`;
+      ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
       ctx.fill();
     }
   }
-
-  let particles = [];
 
   function init() {
     resize();
@@ -10283,40 +10499,39 @@ if (track) {
 
   function drawMouseGlow() {
     if (!mouse.active) return;
-    const grd = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, ATTRACT_RADIUS);
-    grd.addColorStop(0, 'rgba(66,133,244,0.04)');
-    grd.addColorStop(0.3, 'rgba(66,133,244,0.02)');
-    grd.addColorStop(1, 'rgba(66,133,244,0)');
-    ctx.beginPath();
-    ctx.arc(mouse.x, mouse.y, ATTRACT_RADIUS, 0, Math.PI*2);
-    ctx.fillStyle = grd;
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.arc(mouse.x, mouse.y, ORBIT_RADIUS, 0, Math.PI*2);
-    ctx.strokeStyle = 'rgba(66,133,244,0.045)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.drawImage(mouseGlowSprite, mouse.x - ATTRACT_RADIUS, mouse.y - ATTRACT_RADIUS);
   }
 
-  function loop() {
-    const delta = Math.sqrt((mouse.x-lastMX)**2 + (mouse.y-lastMY)**2);
+  let lastFrameTime = 0;
+
+  function loop(now) {
+    const dt = lastFrameTime ? Math.min(Math.max((now - lastFrameTime) / 16.6667, 0.25), 2.5) : 1;
+    lastFrameTime = now;
+
+    const delta = Math.sqrt((mouse.x - lastMX) ** 2 + (mouse.y - lastMY) ** 2);
     const moved = delta >= STILL_THRESHOLD;
 
     if (moved) {
       cursorStillFrames = 0;
       for (const p of particles) p.onCursorMove();
     } else {
-      cursorStillFrames++;
+      cursorStillFrames += dt;
     }
     lastMX = mouse.x;
     lastMY = mouse.y;
 
     const cursorStill = mouse.active && cursorStillFrames > STILL_GRACE;
 
+    ctx.globalAlpha = 1;
     ctx.clearRect(0, 0, W, H);
     drawMouseGlow();
-    for (const p of particles) { p.update(cursorStill); p.draw(); }
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      p.update(cursorStill, dt);
+      p.draw();
+    }
+    ctx.globalAlpha = 1;
     requestAnimationFrame(loop);
   }
 
@@ -10325,7 +10540,7 @@ if (track) {
     mouse.x = e.clientX;
     mouse.y = e.clientY;
     mouse.active = true;
-  });
+  }, { passive: true });
   window.addEventListener('mouseleave', () => {
     mouse.active = false;
     for (const p of particles) p.onCursorMove();
@@ -10335,17 +10550,17 @@ if (track) {
     for (const p of particles) {
       const dx = p.x - e.clientX;
       const dy = p.y - e.clientY;
-      const dist = Math.sqrt(dx*dx + dy*dy);
+      const dist = Math.sqrt(dx * dx + dy * dy);
       if (dist < 160 && dist > 0) {
-        const force = (1 - dist/160) * 2.8;
-        p.vx += (dx/dist) * force * 0.6;
-        p.vy += (dy/dist) * force * 0.6 - force * 0.5;
+        const force = (1 - dist / 160) * 2.8;
+        p.vx += (dx / dist) * force * 0.6;
+        p.vy += (dy / dist) * force * 0.6 - force * 0.5;
       }
     }
   });
 
   init();
-  loop();
+  requestAnimationFrame(loop);
 })();
 </script>
 </body>

@@ -64,17 +64,23 @@ googleProvider.setCustomParameters({
 // Designated Sole Administrator Account
 export const DESIGNATED_ADMIN_EMAIL = "bungorajesh23@gmail.com";
 
-// Safe Analytics Initialization
+// Safe Analytics Initialization (deferred to avoid competing with initial render frames)
 export let analytics: any = null;
 if (typeof window !== "undefined" && appInstance && firebaseConfig.measurementId) {
-  isAnalyticsSupported().then(supported => {
-    if (supported) {
-      analytics = getAnalytics(appInstance);
-      console.log("Firebase Analytics initialized:", firebaseConfig.measurementId);
-    }
-  }).catch(err => {
-    console.warn("Firebase Analytics initialization notice:", err);
-  });
+  const initAnalytics = () => {
+    isAnalyticsSupported().then(supported => {
+      if (supported) {
+        analytics = getAnalytics(appInstance);
+      }
+    }).catch(err => {
+      console.warn("Firebase Analytics initialization notice:", err);
+    });
+  };
+  if (typeof (window as any).requestIdleCallback === "function") {
+    (window as any).requestIdleCallback(initAnalytics, { timeout: 3000 });
+  } else {
+    window.setTimeout(initAnalytics, 2000);
+  }
 }
 
 // Error Handling Specification
@@ -251,7 +257,6 @@ const FirebaseSync = {
   listenBlueprints(callback: (items: any[]) => void) {
     if (!dbInstance) return () => {};
     const placeholderIds = new Set(['bp_seed_001', 'bp_seed_002', 'bp_seed_003', 'bp_seed_004']);
-    this.purgePlaceholderBlueprints().catch(() => {});
     try {
       return onSnapshot(
         collection(dbInstance, "blueprints"),
@@ -388,8 +393,6 @@ const FirebaseSync = {
       'tmpl_apex', 'tmpl_veloce', 'tmpl_kroma', 'tmpl_pulse',
       'tmpl_mv25wztql13w', 'tmpl_mv3fi9smdqow', 'tmpl_mv3gil1zm371'
     ]);
-    // Proactively clean legacy placeholder templates from the database
-    this.purgePlaceholderTemplates().catch(() => {});
     try {
       return onSnapshot(
         collection(dbInstance, "templates"),

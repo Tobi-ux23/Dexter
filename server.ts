@@ -292,7 +292,7 @@ app.post('/api/otp/send', async (req: Request, res: Response) => {
                 Questions? Reach out to us at <a href="mailto:dextercr.app@gmail.com" style="color: #2563eb; text-decoration: underline;">dextercr.app@gmail.com</a>.
               </p>
               <p style="margin: 0; font-size: 11px; color: #64748b;">
-                WhatsApp: <a href="https://wa.me/919383072492" style="color: #10b981; text-decoration: none;">+91 9383072492</a> &nbsp;•&nbsp; Web: <a href="https://dextercr.vercel.app" style="color: #2563eb; text-decoration: none;">dextercr.vercel.app</a>
+                WhatsApp: <a href="https://wa.me/919383072492" style="color: #10b981; text-decoration: none;">+91 9383072492</a> &nbsp;•&nbsp; Web: <a href="https://dextercreate.in" style="color: #2563eb; text-decoration: none;">dextercreate.in</a>
               </p>
             </td>
           </tr>
@@ -312,7 +312,7 @@ If you did not request this verification, please disregard this email.
 
 — Our Team
 Reach out to us at dextercr.app@gmail.com
-WhatsApp: +91 9383072492 | Web: dextercr.vercel.app`;
+WhatsApp: +91 9383072492 | Web: dextercreate.in`;
 
     await transporter.sendMail({
       from: `"${APP_NAME}" <${EMAIL_USER}>`,
@@ -581,7 +581,7 @@ function renderClientConfirmationHtml({ name, refCode, serviceName, projectType,
                 For any inquiries or revisions, reach out directly at <a href="mailto:dextercr.app@gmail.com" style="color: #2563eb; text-decoration: underline;">dextercr.app@gmail.com</a>.
               </p>
               <p style="margin: 0; font-size: 11px; color: #64748b;">
-                WhatsApp: <a href="https://wa.me/919383072492" style="color: #059669; font-weight: 600; text-decoration: none;">+91 9383072492</a> &nbsp;&bull;&nbsp; Web: <a href="https://dextercr.vercel.app" target="_blank" style="color: #2563eb; text-decoration: none;">dextercr.vercel.app</a>
+                WhatsApp: <a href="https://wa.me/919383072492" style="color: #059669; font-weight: 600; text-decoration: none;">+91 9383072492</a> &nbsp;&bull;&nbsp; Web: <a href="https://dextercreate.in" target="_blank" style="color: #2563eb; text-decoration: none;">dextercreate.in</a>
               </p>
             </td>
           </tr>
@@ -622,7 +622,7 @@ ${templateCode ? `• Template Code : ${templateCode}\n` : ''}• WhatsApp Conta
 ${notes ? `Scope & Requirements:\n${notes}\n\n` : ''}Our Team
 You received this receipt because you submitted a project inquiry on our website.
 For any inquiries or revisions, reach out directly at dextercr.app@gmail.com.
-WhatsApp: +91 9383072492 • Web: https://dextercr.vercel.app`;
+WhatsApp: +91 9383072492 • Web: https://dextercreate.in`;
 }
 
 /**
