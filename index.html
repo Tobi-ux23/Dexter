@@ -4353,9 +4353,7 @@ div#templates-view > main > div#templates-grid-container > div > div > span:nth-
 
     <!-- Frame Container with Desktop Stage (1280px standard) -->
     <div class="tmpl-frame-viewport-wrap" id="tmpl-frame-wrapper">
-      <div id="tmpl-desktop-stage" class="tmpl-desktop-stage">
-        <iframe id="tmpl-preview-iframe" class="tmpl-preview-iframe" sandbox="allow-scripts allow-same-origin" title="Live Template Preview"></iframe>
-      </div>
+      <div id="tmpl-desktop-stage" class="tmpl-desktop-stage"></div>
     </div>
   </div>
 </div>
@@ -6305,6 +6303,13 @@ function showTemplatesView(e, fromHistory) {
     adminView.style.display = 'none';
   }
 
+  // If Templates view is already visible with no other view active, skip redundant fade/re-render
+  if (templatesView && templatesView.style.display && templatesView.style.display !== 'none' &&
+      mainView && mainView.style.display === 'none') {
+    templatesView.style.opacity = '1';
+    return;
+  }
+
   mainView.style.transition = 'opacity 0.2s ease';
   nav.style.transition = 'opacity 0.2s ease';
   mainView.style.opacity = '0';
@@ -8010,65 +8015,41 @@ function scheduleTemplateIframeMount(targetEl, mountFn) {
 }
 
 function renderDefaultTemplateThumbnail(thumbWrap, t) {
-  // 1. If template has HTML bundle: render front page of the template file lazily & staggered
+  // 1. If template has HTML bundle: create & mount iframe with srcdoc set BEFORE DOM insertion (prevents browser history entries)
   if (t.htmlContent && t.htmlContent.trim().length > 0) {
     const frameWrap = document.createElement('div');
     frameWrap.className = 'tmpl-thumb-frame-wrap';
-
-    const iframe = document.createElement('iframe');
-    iframe.className = 'tmpl-hero-iframe';
-    iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin');
-    iframe.setAttribute('scrolling', 'no');
-    iframe.setAttribute('tabindex', '-1');
-    iframe.setAttribute('loading', 'lazy');
-    iframe.setAttribute('title', `${t.title} Front Page Preview`);
-
-    const initialW = thumbWrap.offsetWidth || 360;
-    iframe.style.transform = `scale(${initialW / 1280})`;
-
-    iframe.onload = () => {
-      const currentW = frameWrap.offsetWidth || thumbWrap.offsetWidth;
-      if (currentW > 0) {
-        iframe.style.transform = `scale(${currentW / 1280})`;
-      }
-    };
-
-    frameWrap.appendChild(iframe);
     thumbWrap.appendChild(frameWrap);
 
     scheduleTemplateIframeMount(frameWrap, () => {
-      if (!iframe.isConnected) return;
+      if (!frameWrap.isConnected) return;
+      const iframe = document.createElement('iframe');
+      iframe.className = 'tmpl-hero-iframe';
+      iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin');
+      iframe.setAttribute('scrolling', 'no');
+      iframe.setAttribute('tabindex', '-1');
+      iframe.setAttribute('loading', 'lazy');
+      iframe.setAttribute('title', `${t.title} Front Page Preview`);
+
+      const initialW = frameWrap.offsetWidth || thumbWrap.offsetWidth || 360;
+      iframe.style.transform = `scale(${initialW / 1280})`;
+
+      iframe.onload = () => {
+        const currentW = frameWrap.offsetWidth || thumbWrap.offsetWidth;
+        if (currentW > 0) {
+          iframe.style.transform = `scale(${currentW / 1280})`;
+        }
+      };
+
       iframe.srcdoc = prepareTemplateThumbnailHtml(t.htmlContent);
+      frameWrap.appendChild(iframe);
     });
   }
-  // 2. If template has live website URL: render live frame with browser chrome backdrop
+  // 2. If template has live website URL: create & mount iframe with src set BEFORE DOM insertion (prevents browser history entries)
   else if (t.liveUrl && t.liveUrl.trim().length > 0) {
     const frameWrap = document.createElement('div');
     frameWrap.className = 'tmpl-thumb-frame-wrap';
     frameWrap.style.cssText = 'position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; background: radial-gradient(circle at 50% 20%, #1e1b4b 0%, #090a10 80%);';
-
-    const iframe = document.createElement('iframe');
-    iframe.className = 'tmpl-hero-iframe';
-    iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin');
-    iframe.setAttribute('scrolling', 'no');
-    iframe.setAttribute('tabindex', '-1');
-    iframe.setAttribute('loading', 'lazy');
-    iframe.setAttribute('title', `${t.title} Live Front Page Preview`);
-
-    const initialW = thumbWrap.offsetWidth || 360;
-    iframe.style.transform = `scale(${initialW / 1280})`;
-
-    iframe.onload = () => {
-      const currentW = frameWrap.offsetWidth || thumbWrap.offsetWidth;
-      if (currentW > 0) {
-        iframe.style.transform = `scale(${currentW / 1280})`;
-      }
-    };
-
-    scheduleTemplateIframeMount(frameWrap, () => {
-      if (!iframe.isConnected) return;
-      iframe.src = t.liveUrl;
-    });
 
     // Watermark behind iframe in case external site restricts embedding
     const backdrop = document.createElement('div');
@@ -8080,8 +8061,31 @@ function renderDefaultTemplateThumbnail(thumbWrap, t) {
     `;
 
     frameWrap.appendChild(backdrop);
-    frameWrap.appendChild(iframe);
     thumbWrap.appendChild(frameWrap);
+
+    scheduleTemplateIframeMount(frameWrap, () => {
+      if (!frameWrap.isConnected) return;
+      const iframe = document.createElement('iframe');
+      iframe.className = 'tmpl-hero-iframe';
+      iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin');
+      iframe.setAttribute('scrolling', 'no');
+      iframe.setAttribute('tabindex', '-1');
+      iframe.setAttribute('loading', 'lazy');
+      iframe.setAttribute('title', `${t.title} Live Front Page Preview`);
+
+      const initialW = frameWrap.offsetWidth || thumbWrap.offsetWidth || 360;
+      iframe.style.transform = `scale(${initialW / 1280})`;
+
+      iframe.onload = () => {
+        const currentW = frameWrap.offsetWidth || thumbWrap.offsetWidth;
+        if (currentW > 0) {
+          iframe.style.transform = `scale(${currentW / 1280})`;
+        }
+      };
+
+      iframe.src = t.liveUrl;
+      frameWrap.appendChild(iframe);
+    });
   }
   // 3. Fallback default visual preview
   else {
@@ -8281,6 +8285,13 @@ function prepareTemplatePreviewHtml(rawHtml) {
   var isolationScript = `
 <script>
 (function() {
+  // Prevent preview iframe scripts from adding extra entries to the parent browser's Back stack
+  try {
+    history.pushState = function(state, title, url) {
+      try { return history.replaceState(state, title, url); } catch (_) {}
+    };
+  } catch (_) {}
+
   // Prevent any template scripts or onclick handlers from calling host window view methods
   window.showMainView = function(e) {
     if (e && e.preventDefault) e.preventDefault();
@@ -8462,7 +8473,7 @@ function openTemplatePreview(id, fromHistory) {
   const titleEl = document.getElementById('modal-template-title');
   const codeEl = document.getElementById('modal-template-code');
   const categoryEl = document.getElementById('modal-template-category');
-  const iframe = document.getElementById('tmpl-preview-iframe');
+  const stage = document.getElementById('tmpl-desktop-stage');
 
   if (titleEl) titleEl.textContent = t.title;
   if (categoryEl) categoryEl.textContent = t.category;
@@ -8471,14 +8482,22 @@ function openTemplatePreview(id, fromHistory) {
     codeEl.style.display = 'none';
   }
 
-  if (iframe) {
+  // Always create a fresh detached iframe and set src/srcdoc BEFORE appending to DOM
+  // so initial load never pushes a joint session history entry (prevents blank screen on Back)
+  if (stage) {
+    stage.innerHTML = '';
+    const iframe = document.createElement('iframe');
+    iframe.id = 'tmpl-preview-iframe';
+    iframe.className = 'tmpl-preview-iframe';
+    iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin');
+    iframe.setAttribute('title', 'Live Template Preview');
+
     if (t.sourceType === 'html' && t.htmlContent) {
-      iframe.removeAttribute('src');
       iframe.srcdoc = prepareTemplatePreviewHtml(t.htmlContent);
     } else {
-      iframe.removeAttribute('srcdoc');
       iframe.src = t.liveUrl || 'about:blank';
     }
+    stage.appendChild(iframe);
   }
 
   const editBtn = document.getElementById('modal-edit-template-btn');
@@ -8509,15 +8528,15 @@ function editFromPreviewModal() {
 
 function closeTemplatePreviewModal(fromHistory) {
   const modal = document.getElementById('template-preview-modal');
-  const iframe = document.getElementById('tmpl-preview-iframe');
+  const stage = document.getElementById('tmpl-desktop-stage');
   const editBtn = document.getElementById('modal-edit-template-btn');
   if (editBtn) {
     editBtn.style.display = 'none';
   }
   if (modal) modal.style.display = 'none';
-  if (iframe) {
-    iframe.src = 'about:blank';
-    iframe.removeAttribute('srcdoc');
+  // Remove iframe from DOM cleanly instead of navigating to about:blank (which adds a history entry)
+  if (stage) {
+    stage.innerHTML = '';
   }
   currentPreviewTemplateId = null;
 
@@ -10034,7 +10053,20 @@ function closeAnyOpenModal() {
   return closed;
 }
 
+let lastPopStateTs = 0;
+let lastPopStateHref = '';
+
 function handleAppPopState(event) {
+  // Prevent duplicate handling when both popstate and hashchange fire for the same Back navigation
+  if (event && event.type === 'hashchange') {
+    if (Date.now() - lastPopStateTs < 150 && window.location.href === lastPopStateHref) {
+      return;
+    }
+  } else if (event && event.type === 'popstate') {
+    lastPopStateTs = Date.now();
+    lastPopStateHref = window.location.href;
+  }
+
   isNavigatingFromHistory = true;
 
   try {
