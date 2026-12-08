@@ -3710,7 +3710,7 @@ div#templates-view > main > div#templates-grid-container > div > div > span:nth-
             <div class="faq-collapse">
               <div class="faq-collapse-inner">
                 <div class="faq-answer">
-                  We provide 6 Months / 1 Year of hosting completely free depending on the website tier. Following the complimentary period, reliable high-performance hosting charges start from just ₹350/- per month.
+                  We provide 6 Months / 1 Year of hosting completely free depending on the website tier. Following the complimentary period, reliable high-performance hosting charges start from just ₹450/- per month.
                 </div>
               </div>
             </div>
@@ -7132,7 +7132,7 @@ const INITIAL_SEED_FAQS = [
   {
     id: "faq_4",
     question: "How much does web hosting cost?",
-    answer: "We provide 6 Months / 1 Year of hosting completely free depending on the website tier. Following the complimentary period, reliable high-performance hosting charges start from just ₹350/- per month.",
+    answer: "We provide 6 Months / 1 Year of hosting completely free depending on the website tier. Following the complimentary period, reliable high-performance hosting charges start from just ₹450/- per month.",
     order: 4
   },
   {
@@ -7572,9 +7572,9 @@ function initFirestoreSyncBridge() {
             updated = true;
           }
           if (f.id === 'faq_4' || (f.question && f.question.includes('hosting cost'))) {
-            const needsUpdate = f.answer && (f.answer.includes('399') || f.answer.includes('first 1 full year') || !f.answer.includes('6 Months / 1 Year'));
+            const needsUpdate = f.answer && (f.answer.includes('399') || f.answer.includes('350') || f.answer.includes('first 1 full year') || !f.answer.includes('6 Months / 1 Year'));
             if (needsUpdate) {
-              f.answer = "We provide 6 Months / 1 Year of hosting completely free depending on the website tier. Following the complimentary period, reliable high-performance hosting charges start from just ₹350/- per month.";
+              f.answer = "We provide 6 Months / 1 Year of hosting completely free depending on the website tier. Following the complimentary period, reliable high-performance hosting charges start from just ₹450/- per month.";
               updated = true;
             }
           }
@@ -7602,8 +7602,8 @@ function renderFaqAccordion(faqs) {
       answerText = answerText.replace(/₹?\s*3,999\/?-?/g, '₹4,999/-');
     }
     if (f.id === 'faq_4' || (f.question && f.question.includes('hosting cost'))) {
-      if (answerText.includes('first 1 full year') || answerText.includes('399') || !answerText.includes('6 Months / 1 Year')) {
-        answerText = "We provide 6 Months / 1 Year of hosting completely free depending on the website tier. Following the complimentary period, reliable high-performance hosting charges start from just ₹350/- per month.";
+      if (answerText.includes('first 1 full year') || answerText.includes('399') || answerText.includes('350') || !answerText.includes('6 Months / 1 Year')) {
+        answerText = "We provide 6 Months / 1 Year of hosting completely free depending on the website tier. Following the complimentary period, reliable high-performance hosting charges start from just ₹450/- per month.";
       }
     }
     return {
