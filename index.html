@@ -3327,6 +3327,178 @@ div#templates-view > main > div#templates-grid-container > div > div > span:nth-
   background: #12141a;
   flex-shrink: 0;
 }
+
+/* ─── Legal Views (Privacy Policy & Terms of Service) ─── */
+#legal-view {
+  position: relative;
+  z-index: 2;
+  min-height: 100vh;
+  display: none;
+  flex-direction: column;
+  width: 100%;
+}
+
+.legal-container {
+  width: 100%;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 40px 24px 84px;
+  box-sizing: border-box;
+}
+
+.legal-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  margin-bottom: 24px;
+}
+
+.legal-tab-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--text-dim);
+  font-family: var(--font);
+  font-size: 13.5px;
+  font-weight: 500;
+  padding: 9px 18px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.legal-tab-btn:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.legal-tab-btn.active {
+  background: rgba(66, 133, 244, 0.2);
+  color: #fff;
+  border: 1px solid rgba(66, 133, 244, 0.4);
+}
+
+.legal-card {
+  background: rgba(12, 14, 20, 0.82);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 24px;
+  padding: 44px 48px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.legal-doc-header {
+  padding-bottom: 24px;
+  margin-bottom: 28px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.legal-doc-title {
+  font-size: clamp(28px, 4vw, 38px);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: #fff;
+  margin: 0 0 10px;
+  line-height: 1.15;
+}
+
+.legal-effective-date {
+  font-size: 13.5px;
+  color: #8ab4f8;
+  font-weight: 500;
+  margin: 0;
+}
+
+.legal-card p {
+  font-size: 15px;
+  line-height: 1.72;
+  color: rgba(232, 234, 242, 0.82);
+  margin: 0 0 16px;
+}
+
+.legal-card h2 {
+  font-size: 19px;
+  font-weight: 600;
+  color: #fff;
+  letter-spacing: -0.015em;
+  margin: 30px 0 12px;
+  line-height: 1.35;
+}
+
+.legal-card ul {
+  margin: 0 0 18px;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.legal-card li {
+  font-size: 15px;
+  line-height: 1.68;
+  color: rgba(232, 234, 242, 0.82);
+}
+
+.legal-card strong {
+  color: #fff;
+  font-weight: 600;
+}
+
+.legal-card a {
+  color: #8ab4f8;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(138, 180, 248, 0.3);
+  transition: color 0.18s ease, border-color 0.18s ease;
+}
+
+.legal-card a:hover {
+  color: #c2dbff;
+  border-bottom-color: #c2dbff;
+}
+
+.legal-card code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 13.5px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 1px 6px;
+  border-radius: 5px;
+  color: #dbeafe;
+}
+
+@media (max-width: 767px) {
+  .legal-container {
+    padding: 24px 14px 56px;
+  }
+  .legal-tabs {
+    width: 100%;
+    display: flex;
+  }
+  .legal-tab-btn {
+    flex: 1;
+    text-align: center;
+    padding: 9px 10px;
+    font-size: 13px;
+  }
+  .legal-card {
+    padding: 24px 20px;
+    border-radius: 18px;
+  }
+  .legal-card p,
+  .legal-card li {
+    font-size: 14px;
+  }
+  .legal-card h2 {
+    font-size: 17px;
+  }
+}
 </style>
 </head>
 <body>
@@ -3789,8 +3961,8 @@ div#templates-view > main > div#templates-grid-container > div > div > span:nth-
     <div class="footer-bottom">
       <span class="foot-copy">© 2026 DexterCreate. All rights reserved.</span>
       <div class="foot-links-bottom">
-        <a href="#home">Privacy Policy</a>
-        <a href="#home">Terms of Service</a>
+        <a href="#privacy-policy" onclick="showLegalView('privacy', event)">Privacy Policy</a>
+        <a href="#terms-of-service" onclick="showLegalView('terms', event)">Terms of Service</a>
       </div>
     </div>
   </footer>
@@ -4238,6 +4410,176 @@ div#templates-view > main > div#templates-grid-container > div > div > span:nth-
       <div id="tmpl-desktop-stage" class="tmpl-desktop-stage"></div>
     </div>
   </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════
+   LEGAL DOCUMENTS VIEW (PRIVACY POLICY & TERMS OF SERVICE)
+════════════════════════════════════════════════════════════════ -->
+<div id="legal-view" style="display: none;">
+  <header class="templates-nav-bar">
+    <div class="templates-nav-left">
+      <a href="#home" class="brand-logo" onclick="handleNav('home', event)" style="text-decoration: none; display: flex; align-items: center; gap: 9px;">
+        <img src="/dexter-logo.png" alt="Dexter Logo" style="width: 28px; height: 28px; border-radius: 7px;">
+        <span style="font-weight: 600; letter-spacing: -0.02em; color: #fff;">Dexter</span>
+      </a>
+      <div class="templates-nav-divider" style="width: 1px; height: 20px; background: rgba(255,255,255,0.12); margin: 0 4px;"></div>
+      <span id="legal-nav-subtitle" class="templates-nav-subtext" style="font-size: 13px; color: var(--text-dim); font-weight: 500;">Legal</span>
+    </div>
+
+    <div class="templates-nav-right">
+      <button type="button" class="btn-ghost templates-nav-back-btn" onclick="showMainView('home')" style="font-size: 13px; padding: 8px 18px;">
+        <span class="material-icons" style="font-size: 15px;">arrow_back</span>
+        <span class="templates-back-text-full">Back to Home</span>
+        <span class="templates-back-text-short">Back</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="legal-container">
+    <div class="legal-tabs" role="tablist" aria-label="Legal Documents">
+      <button type="button" id="legal-tab-privacy" class="legal-tab-btn" role="tab" aria-selected="false" onclick="showLegalView('privacy')">Privacy Policy</button>
+      <button type="button" id="legal-tab-terms" class="legal-tab-btn" role="tab" aria-selected="false" onclick="showLegalView('terms')">Terms of Service</button>
+    </div>
+
+    <!-- Terms of Service -->
+    <article id="legal-doc-terms" class="legal-card" style="display: none;">
+      <div class="legal-doc-header">
+        <h1 class="legal-doc-title">Terms of Service</h1>
+        <p class="legal-effective-date"><strong>Effective Date:</strong> December 10, 2026</p>
+      </div>
+
+      <p>Welcome to <strong>Dexter</strong> (also operating as <strong>Dexter Create</strong>, referred to as "we," "our," or "us"). By accessing our website (<a href="https://dextercreate.in" target="_blank" rel="noopener noreferrer">dextercreate.in</a>), submitting a project inquiry, or engaging our services, you ("Client," "you," or "your") agree to be bound by these Terms of Service ("Terms"). If you do not agree with any part of these Terms, please do not use our website or services.</p>
+
+      <h2>1. Services Offered</h2>
+      <p>Dexter provides digital design, development, and creative production services, including but not limited to:</p>
+      <ul>
+        <li><strong>Website Development:</strong> Custom website design, front-end and back-end development, responsive optimization, and deployment.</li>
+        <li><strong>Application Making:</strong> Mobile and web application design, development, and user interface engineering.</li>
+        <li><strong>Video Editing:</strong> Video post-production, color grading, motion graphics, and promotional video editing.</li>
+        <li><strong>Graphic Designing:</strong> Visual branding, logo design, marketing collateral, social media assets, and custom illustrations.</li>
+      </ul>
+
+      <h2>2. Project Scope, Proposals &amp; Revisions</h2>
+      <ul>
+        <li><strong>Written Agreement:</strong> Every project begins with a mutually agreed scope of work, timeline, and fee structure communicated via email, proposal, or written message.</li>
+        <li><strong>Revisions:</strong> Each project includes a defined number of revision rounds specified in your project quote. Requests that fall outside the agreed scope—such as new features, additional pages, major structural redesigns, or extra video cuts—will be quoted separately and may adjust the delivery timeline.</li>
+        <li><strong>Timelines:</strong> Estimated delivery dates depend on timely feedback, approvals, and asset submissions from the Client. Delays in Client communication may extend the project schedule accordingly.</li>
+      </ul>
+
+      <h2>3. Client Responsibilities</h2>
+      <p>To ensure smooth execution, you agree to:</p>
+      <ul>
+        <li>Provide accurate project briefs, brand guidelines, text, media files, and necessary account access on time.</li>
+        <li>Confirm that you own or hold valid commercial licenses for all logos, fonts, footage, images, audio, or copy you supply to us. You agree to indemnify Dexter against any third-party copyright or intellectual property claims arising from materials you provide.</li>
+      </ul>
+
+      <h2>4. Payments, Deposits &amp; Refunds</h2>
+      <ul>
+        <li><strong>Payment Schedule:</strong> Unless otherwise agreed in writing, projects require an upfront advance deposit before work commences, with the remaining balance due upon project completion and prior to final source-file handover or live deployment.</li>
+        <li><strong>Late Payments:</strong> Dexter reserves the right to pause ongoing work, withhold final deliverables, or suspend hosting/maintenance support if invoices remain unpaid past their due date.</li>
+        <li><strong>Refund Policy:</strong> Because digital creative and engineering work involves dedicated time and custom labor, advance deposits are non-refundable once work has begun. If a project is canceled midway by the Client, the Client will be billed proportionally for all work completed up to the cancellation date.</li>
+      </ul>
+
+      <h2>5. Intellectual Property Rights</h2>
+      <ul>
+        <li><strong>Client Ownership:</strong> Upon receipt of full payment, all final, approved deliverables created specifically for your project (such as custom website code, application builds, final edited videos, and graphic designs) become your property.</li>
+        <li><strong>Pre-Existing Tools &amp; Frameworks:</strong> Dexter retains ownership of its underlying code libraries, development frameworks, templates, working methods, and general know-how used to build the deliverables.</li>
+        <li><strong>Portfolio Rights:</strong> Unless a separate Non-Disclosure Agreement (NDA) is signed prior to starting the project, Dexter reserves the right to showcase completed work, previews, and project descriptions in our portfolio, website (<a href="https://dextercreate.in" target="_blank" rel="noopener noreferrer">dextercreate.in</a>), and social media channels (<a href="https://www.instagram.com/dexter_create/" target="_blank" rel="noopener noreferrer">@dexter_create</a>).</li>
+      </ul>
+
+      <h2>6. Third-Party Services &amp; Hosting</h2>
+      <p>Projects may integrate third-party platforms such as domain registrars, cloud hosting providers, payment gateways, APIs, stock media libraries, or font licenses. Fees for third-party subscriptions, domains, or paid plugins are the responsibility of the Client unless explicitly included in your proposal. Dexter is not liable for outages, policy changes, or pricing updates caused by third-party providers.</p>
+
+      <h2>7. Post-Launch Support &amp; Maintenance</h2>
+      <ul>
+        <li><strong>Bug Fixes:</strong> We provide a reasonable post-launch support window (typically 14 to 30 days, as specified in your proposal) to resolve technical bugs directly related to our original code or deliverables.</li>
+        <li><strong>Ongoing Maintenance:</strong> Continuous updates, new feature additions, content changes, or server monitoring beyond the initial handover can be arranged under a separate ongoing support agreement.</li>
+      </ul>
+
+      <h2>8. Limitation of Liability</h2>
+      <p>All services and website content are provided on an "as-is" and "as-available" basis. To the maximum extent permitted by applicable law, Dexter shall not be liable for any indirect, incidental, consequential, or business-interruption damages—including loss of revenue, data, or profits—arising out of the use or inability to use our deliverables or website. Our total liability for any claim relating to a project shall not exceed the total fees paid by you to Dexter for that specific project.</p>
+
+      <h2>9. Governing Law</h2>
+      <p>These Terms shall be governed by and construed in accordance with the laws of <strong>India</strong>. Any disputes arising under or in connection with these Terms shall be subject to the exclusive jurisdiction of the competent courts in Manipur, India.</p>
+
+      <h2>10. Changes to These Terms</h2>
+      <p>We may update these Terms of Service from time to time. The updated version will be posted on our website (<a href="https://dextercreate.in" target="_blank" rel="noopener noreferrer">dextercreate.in</a>) with a revised effective date. Continued use of our website or services after updates constitutes acceptance of the revised Terms.</p>
+
+      <h2>11. Contact Us</h2>
+      <p>For questions regarding these Terms of Service, please contact us:</p>
+      <ul>
+        <li><strong>Website:</strong> <a href="https://dextercreate.in" target="_blank" rel="noopener noreferrer">dextercreate.in</a></li>
+        <li><strong>Email:</strong> <a href="mailto:dextercr.app@gmail.com">dextercr.app@gmail.com</a></li>
+        <li><strong>Phone / WhatsApp:</strong> <a href="https://wa.me/919383072492" target="_blank" rel="noopener noreferrer">+91 9383072492</a></li>
+        <li><strong>Instagram:</strong> <a href="https://www.instagram.com/dexter_create/" target="_blank" rel="noopener noreferrer">@dexter_create</a></li>
+      </ul>
+    </article>
+
+    <!-- Privacy Policy -->
+    <article id="legal-doc-privacy" class="legal-card" style="display: none;">
+      <div class="legal-doc-header">
+        <h1 class="legal-doc-title">Privacy Policy</h1>
+        <p class="legal-effective-date"><strong>Effective Date:</strong> December 10, 2026</p>
+      </div>
+
+      <p>At <strong>Dexter</strong> (<strong>Dexter Create</strong>), we respect your privacy and are committed to protecting any personal or business information you share with us. This Privacy Policy explains how we collect, use, store, and safeguard your information when you visit our website (<a href="https://dextercreate.in" target="_blank" rel="noopener noreferrer">dextercreate.in</a>) or communicate with us regarding our services.</p>
+
+      <h2>1. Information We Collect</h2>
+      <p>We only collect information that is necessary to communicate with you and deliver our services:</p>
+      <ul>
+        <li><strong>Contact &amp; Inquiry Information:</strong> Your name, business name, email address, phone/WhatsApp number, and project details submitted through our contact forms, emails, or direct messages.</li>
+        <li><strong>Project &amp; Billing Information:</strong> Brand assets, account credentials (when needed for deployment or integrations), and invoicing details required to execute and bill for your project.</li>
+        <li><strong>Basic Technical Data:</strong> Standard non-identifying browser and device information (such as device type, browser version, pages visited, and referral source) collected automatically to keep our website secure and responsive.</li>
+      </ul>
+
+      <h2>2. How We Use Your Information</h2>
+      <p>We use the information we collect to:</p>
+      <ul>
+        <li>Respond to your project inquiries, consultations, and support requests.</li>
+        <li>Plan, design, develop, and deliver your requested website, application, video, or graphic design project.</li>
+        <li>Send project updates, proposals, invoices, and essential service communications.</li>
+        <li>Improve website performance, usability, and security.</li>
+      </ul>
+
+      <h2>3. Sharing &amp; Disclosure of Information</h2>
+      <p>We <strong>do not</strong> sell, rent, or trade your personal information to third parties. We may share limited information only when necessary with:</p>
+      <ul>
+        <li><strong>Essential Service Providers:</strong> Trusted infrastructure providers (such as cloud hosting, domain registrars, email delivery services, and payment processors) strictly to operate our website and fulfill your project.</li>
+        <li><strong>Legal Compliance:</strong> Government or regulatory authorities if required by applicable law, court order, or legal process.</li>
+      </ul>
+
+      <h2>4. Data Security &amp; Retention</h2>
+      <p>We implement reasonable administrative and technical safeguards—such as encrypted connections (HTTPS), restricted access controls, and secure credential handling—to protect your data against unauthorized access or disclosure. We retain your contact and project records only for as long as necessary to fulfill our contractual obligations, provide ongoing support, or meet legal and accounting requirements.</p>
+
+      <h2>5. Cookies &amp; Analytics</h2>
+      <p>Our website may use essential cookies or lightweight, privacy-conscious analytics tools to understand general traffic patterns and ensure smooth performance across devices. You can control or disable cookies at any time through your browser settings.</p>
+
+      <h2>6. Your Privacy Rights</h2>
+      <p>In accordance with applicable data protection laws (including India's Digital Personal Data Protection Act, 2023), you have the right to:</p>
+      <ul>
+        <li>Request access to the personal information we hold about you.</li>
+        <li>Request correction or updating of inaccurate or incomplete details.</li>
+        <li>Request deletion of your personal contact records (subject to any legal or accounting retention requirements).</li>
+        <li>Withdraw consent for future communications at any time.</li>
+      </ul>
+      <p>To exercise any of these rights, simply email us at <strong><a href="mailto:dextercr.app@gmail.com">dextercr.app@gmail.com</a></strong>.</p>
+
+      <h2>7. Third-Party Links</h2>
+      <p>Our website (<a href="https://dextercreate.in" target="_blank" rel="noopener noreferrer">dextercreate.in</a>) and social profiles may contain links to external platforms (such as Instagram, WhatsApp, or live client portfolio websites). We are not responsible for the privacy practices or content of external websites and encourage you to review their respective privacy policies.</p>
+
+      <h2>8. Updates to This Privacy Policy</h2>
+      <p>We may revise this Privacy Policy periodically to reflect changes in our practices or legal requirements. Any updates will be published on this page with an updated effective date.</p>
+
+      <h2>9. Contact Us</h2>
+      <p>If you have any questions or requests regarding this Privacy Policy or how your data is handled, reach out to us at:</p>
+      <ul>
+        <li><strong>Website:</strong> <a href="https://dextercreate.in" target="_blank" rel="noopener noreferrer">dextercreate.in</a></li>
+        <li><strong>Email:</strong> <a href="mailto:dextercr.app@gmail.com">dextercr.app@gmail.com</a></li>
+        <li><strong>Phone / WhatsApp:</strong> <a href="https://wa.me/919383072492" target="_blank" rel="noopener noreferrer">+91 9383072492</a></li>
+        <li><strong>Instagram:</strong> <a href="https://www.instagram.com/dexter_create/" target="_blank" rel="noopener noreferrer">@dexter_create</a></li>
+      </ul>
+    </article>
+  </main>
 </div>
 
 <!-- ════════════════════════════════════════════════════════════════
@@ -5926,6 +6268,7 @@ function showIntake(e, preselectedService, fromHistory) {
   const intakeView = document.getElementById('intake-view');
   const askView = document.getElementById('ask-question-view');
   const templatesView = document.getElementById('templates-view');
+  const legalView = document.getElementById('legal-view');
 
   if (askView) {
     askView.classList.remove('active');
@@ -5933,6 +6276,9 @@ function showIntake(e, preselectedService, fromHistory) {
   }
   if (templatesView) {
     templatesView.style.display = 'none';
+  }
+  if (legalView) {
+    legalView.style.display = 'none';
   }
 
   mainView.style.transition = 'opacity 0.2s ease';
@@ -5989,6 +6335,7 @@ function showAskQuestion(e, fromHistory) {
   const intakeView = document.getElementById('intake-view');
   const askView = document.getElementById('ask-question-view');
   const templatesView = document.getElementById('templates-view');
+  const legalView = document.getElementById('legal-view');
 
   if (intakeView) {
     intakeView.classList.remove('active');
@@ -5996,6 +6343,9 @@ function showAskQuestion(e, fromHistory) {
   }
   if (templatesView) {
     templatesView.style.display = 'none';
+  }
+  if (legalView) {
+    legalView.style.display = 'none';
   }
 
   mainView.style.transition = 'opacity 0.2s ease';
@@ -6067,11 +6417,13 @@ function showMainView(targetSection, fromHistory) {
   const askView = document.getElementById('ask-question-view');
   const adminView = document.getElementById('admin-view');
   const templatesView = document.getElementById('templates-view');
+  const legalView = document.getElementById('legal-view');
 
   const isOtherActive = (intakeView && (intakeView.classList.contains('active') || (intakeView.style.display && intakeView.style.display !== 'none'))) ||
                         (askView && (askView.classList.contains('active') || (askView.style.display && askView.style.display !== 'none'))) ||
                         (adminView && (adminView.classList.contains('active') || (adminView.style.display && adminView.style.display !== 'none'))) ||
-                        (templatesView && templatesView.style.display && templatesView.style.display !== 'none');
+                        (templatesView && templatesView.style.display && templatesView.style.display !== 'none') ||
+                        (legalView && legalView.style.display && legalView.style.display !== 'none');
 
   const performScroll = () => {
     if (targetSection && targetSection !== 'home' && targetSection !== 'top') {
@@ -6114,6 +6466,7 @@ function showMainView(targetSection, fromHistory) {
     if (intakeView) intakeView.style.display = 'none';
     if (askView) askView.style.display = 'none';
     if (adminView) adminView.style.display = 'none';
+    if (legalView) legalView.style.display = 'none';
     if (templatesView) {
       templatesView.style.display = 'none';
       // Release hidden template preview iframes so they do not burn CPU/rAF while off-screen
@@ -6171,6 +6524,7 @@ function showTemplatesView(e, fromHistory) {
   const askView = document.getElementById('ask-question-view');
   const adminView = document.getElementById('admin-view');
   const templatesView = document.getElementById('templates-view');
+  const legalView = document.getElementById('legal-view');
 
   if (intakeView) {
     intakeView.classList.remove('active');
@@ -6183,6 +6537,9 @@ function showTemplatesView(e, fromHistory) {
   if (adminView) {
     adminView.classList.remove('active');
     adminView.style.display = 'none';
+  }
+  if (legalView) {
+    legalView.style.display = 'none';
   }
 
   // If Templates view is already visible with no other view active, skip redundant fade/re-render
@@ -6217,6 +6574,102 @@ function showTemplatesView(e, fromHistory) {
     setTimeout(() => {
       if (typeof fitAllTemplateThumbnails === 'function') fitAllTemplateThumbnails();
     }, 280);
+  }, 200);
+}
+
+function showLegalView(docType, e, fromHistory) {
+  if (e && typeof e.preventDefault === 'function') e.preventDefault();
+  closeMobileMenu();
+  closeTemplatePreviewModal(true);
+
+  const targetDoc = docType === 'terms' ? 'terms' : 'privacy';
+  const targetHash = targetDoc === 'terms' ? '#terms-of-service' : '#privacy-policy';
+
+  if (!fromHistory && !(typeof isNavigatingFromHistory !== 'undefined' && isNavigatingFromHistory)) {
+    if (window.location.hash !== targetHash) {
+      try {
+        history.pushState({ view: 'legal', doc: targetDoc }, '', targetHash);
+      } catch (_) {}
+    }
+  }
+
+  const mainView = document.getElementById('main-view');
+  const nav = document.getElementById('main-nav');
+  const intakeView = document.getElementById('intake-view');
+  const askView = document.getElementById('ask-question-view');
+  const adminView = document.getElementById('admin-view');
+  const templatesView = document.getElementById('templates-view');
+  const legalView = document.getElementById('legal-view');
+
+  const termsDoc = document.getElementById('legal-doc-terms');
+  const privacyDoc = document.getElementById('legal-doc-privacy');
+  const termsTab = document.getElementById('legal-tab-terms');
+  const privacyTab = document.getElementById('legal-tab-privacy');
+  const navSubtitle = document.getElementById('legal-nav-subtitle');
+
+  const applyDocSelection = () => {
+    if (termsDoc) termsDoc.style.display = targetDoc === 'terms' ? 'block' : 'none';
+    if (privacyDoc) privacyDoc.style.display = targetDoc === 'privacy' ? 'block' : 'none';
+    if (termsTab) {
+      termsTab.classList.toggle('active', targetDoc === 'terms');
+      termsTab.setAttribute('aria-selected', targetDoc === 'terms' ? 'true' : 'false');
+    }
+    if (privacyTab) {
+      privacyTab.classList.toggle('active', targetDoc === 'privacy');
+      privacyTab.setAttribute('aria-selected', targetDoc === 'privacy' ? 'true' : 'false');
+    }
+    if (navSubtitle) {
+      navSubtitle.textContent = targetDoc === 'terms' ? 'Terms of Service' : 'Privacy Policy';
+    }
+  };
+
+  if (intakeView) {
+    intakeView.classList.remove('active');
+    intakeView.style.display = 'none';
+  }
+  if (askView) {
+    askView.classList.remove('active');
+    askView.style.display = 'none';
+  }
+  if (adminView) {
+    adminView.classList.remove('active');
+    adminView.style.display = 'none';
+  }
+  if (templatesView) {
+    templatesView.style.display = 'none';
+  }
+
+  // If Legal view is already open, switch documents immediately without fade flicker
+  if (legalView && legalView.style.display && legalView.style.display !== 'none' &&
+      mainView && mainView.style.display === 'none') {
+    applyDocSelection();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+
+  if (mainView) {
+    mainView.style.transition = 'opacity 0.2s ease';
+    mainView.style.opacity = '0';
+  }
+  if (nav) {
+    nav.style.transition = 'opacity 0.2s ease';
+    nav.style.opacity = '0';
+  }
+
+  setTimeout(() => {
+    if (mainView) mainView.style.display = 'none';
+    if (nav) nav.style.display = 'none';
+
+    applyDocSelection();
+
+    if (legalView) {
+      legalView.style.display = 'flex';
+      legalView.style.opacity = '0';
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      void legalView.offsetWidth;
+      legalView.style.transition = 'opacity 0.25s ease';
+      legalView.style.opacity = '1';
+    }
   }, 200);
 }
 
@@ -9018,12 +9471,14 @@ function showAdminView(e, fromHistory) {
   const askView = document.getElementById('ask-question-view');
   const adminView = document.getElementById('admin-view');
   const templatesView = document.getElementById('templates-view');
+  const legalView = document.getElementById('legal-view');
   const authGate = document.getElementById('admin-auth-gate');
   const dashboard = document.getElementById('admin-dashboard-container');
 
   if (intakeView) intakeView.classList.remove('active');
   if (askView) askView.classList.remove('active');
   if (templatesView) templatesView.style.display = 'none';
+  if (legalView) legalView.style.display = 'none';
 
   mainView.style.transition = 'opacity 0.2s ease';
   nav.style.transition = 'opacity 0.2s ease';
@@ -9980,6 +10435,10 @@ function handleAppPopState(event) {
         showAdminView(null, true);
         return;
       }
+      if (state.view === 'legal') {
+        showLegalView(state.doc || 'privacy', null, true);
+        return;
+      }
       if (state.view === 'main') {
         showMainView(state.section || 'home', true);
         return;
@@ -9991,6 +10450,10 @@ function handleAppPopState(event) {
       showAdminView(null, true);
     } else if (hash === '#templates' || search.includes('view=templates')) {
       showTemplatesView(null, true);
+    } else if (hash === '#privacy-policy' || hash === '#privacy') {
+      showLegalView('privacy', null, true);
+    } else if (hash === '#terms-of-service' || hash === '#terms') {
+      showLegalView('terms', null, true);
     } else if (hash.startsWith('#preview-')) {
       const templateId = hash.replace('#preview-', '');
       openTemplatePreview(templateId, true);
@@ -10015,11 +10478,18 @@ function initAppHistoryRouting() {
   const search = window.location.search;
   let initialView = 'main';
   let initialSection = 'home';
+  let initialLegalDoc = null;
 
   if (hash === '#admin23' || search.includes('view=admin23')) {
     initialView = 'admin';
   } else if (hash === '#templates' || search.includes('view=templates')) {
     initialView = 'templates';
+  } else if (hash === '#privacy-policy' || hash === '#privacy') {
+    initialView = 'legal';
+    initialLegalDoc = 'privacy';
+  } else if (hash === '#terms-of-service' || hash === '#terms') {
+    initialView = 'legal';
+    initialLegalDoc = 'terms';
   } else if (hash === '#intake' || hash === '#start-project') {
     initialView = 'intake';
   } else if (hash === '#intake-step2') {
@@ -10031,7 +10501,7 @@ function initAppHistoryRouting() {
   }
 
   try {
-    history.replaceState({ view: initialView, section: initialSection }, '', window.location.href);
+    history.replaceState({ view: initialView, section: initialSection, doc: initialLegalDoc }, '', window.location.href);
   } catch (_) {}
 
   // Route directly to specified view if URL on initial load indicates it
@@ -10039,6 +10509,8 @@ function initAppHistoryRouting() {
     showAdminView(null, true);
   } else if (initialView === 'templates') {
     showTemplatesView(null, true);
+  } else if (initialView === 'legal') {
+    showLegalView(initialLegalDoc || 'privacy', null, true);
   } else if (initialView === 'intake') {
     showIntake(null, null, true);
   } else if (initialView === 'ask') {
